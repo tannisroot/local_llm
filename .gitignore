@@ -1,6 +1,5 @@
 camoufox-playwright
 models
-oh-my-pi-git
 omp-agent
 omp/workspace
 workspace
@@ -19,16 +18,14 @@ omp/data/home/.omp/logs
 omp/data/home/.omp/run
 omp/data/home/.profile
 omp/data/home/.zshrc
-omp/data/home/.omp/agent/agent.db
+omp/data/home/.omp/puppeteer
+omp/data/home/.omp/agent/*.db*
 omp/data/home/.omp/agent/blobs/
 omp/data/home/.omp/agent/cache/
 omp/data/home/.omp/agent/codex-client-version.json
 omp/data/home/.omp/agent/ghidra-projects/
-omp/data/home/.omp/agent/history.db
 omp/data/home/.omp/agent/last-changelog-version
 omp/data/home/.omp/agent/lsp-bin/
-omp/data/home/.omp/agent/models.db
 omp/data/home/.omp/agent/predict/
 omp/data/home/.omp/agent/sessions/
-omp/data/home/.omp/agent/skill-descriptions.db
 omp/data/home/.omp/agent/terminal-sessions/

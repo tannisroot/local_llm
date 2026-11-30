@@ -21,6 +21,7 @@ services:
       strata: {}
       searxng: {}
       firecrawl: {}
+      camoufox-firecrawl: {}
       mcp: {}
     volumes:
       - ${storage}/omp/workspace:/workspace
@@ -29,6 +30,7 @@ services:
     command: launch
     stdin_open: true
     tty: true
+    restart: on-failure:3
     depends_on:
       strata:
         condition: service_healthy
@@ -43,17 +45,17 @@ services:
       github-mcp:
         condition: service_started
   strata:
-    image: ghcr.io/niko1221/strata:0.2.20-rocm-gfx110x
+    image: ghcr.io/niko1221/strata:0.2.22-rocm-gfx110x
     container_name: strata
     security_opt:
       - no-new-privileges:true
-    restart: unless-stopped
+    restart: on-failure:3
     ports:
       - 127.0.0.1:8080:8080
     networks:
       strata: {}
     environment:
-      FAMILY: unsloth # inkling-2-mini
+      FAMILY: unsloth
       MODEL: UD-Q4_K_XL
       MODEL_PATH: /models/UD-Q4_K_XL # GGUF files you already have, as seen inside the container (mount them below)
       CONTEXT: 256K
@@ -67,18 +69,19 @@ services:
       STRATA_ROUTE_TAIL_SKIP: 0 # Prevent skipping of experts
       STRATA_ROUTE_PRIOR: 0 # Original model expert routing
       STRATA_HC_Q8: 1 # Avoid BF16 conversion and rounding issues that this brings, see the bottom of the https://github.com/Niko1221/Strata/blob/main/docs/QUANTS.md page
-      #STRATA_KV_ROT: 1 # Enable KV cache rotation when using quantized KV
+#      STRATA_KV_ROT: 1 # Enable KV cache rotation when using quantized KV
       STRATA_KVA: 0 # Disable Key/Value Approximation, should be off by default anyway but just in case
-      STRATA_SET: "kv-offload=off vram-reserve-mib=0 ple-io=direct pcie-frac=0.30" #
+      STRATA_SET: "vram-reserve-mib=0 ple-io=direct" # kv-offload=off pcie-frac=0.30
       STRATA_RAM_KEEP_GIB: 0 # Do not reserve spare memory
-      GPU_PINNED_MIN_XFER_SIZE: 1048576 # Workaround for ROCM VRAM eviction issue, see https://github.com/Niko1221/Strata/pull/3913
-      HSA_USERPTR_FOR_PAGED_MEM: 0 # See above
+#      GPU_PINNED_MIN_XFER_SIZE: 1048576 # Workaround for ROCM VRAM eviction issue, see https://github.com/Niko1221/Strata/pull/3913
+#      HSA_USERPTR_FOR_PAGED_MEM: 0 # See above
     volumes:
       - ${storage}/strata:/data
+      - ${storage}/strata/marks:/opt/strata/terminal/marks
       - ${storage}/models:/models:ro
     devices:
       - /dev/kfd:/dev/kfd
-      - /dev/dri/card0:/dev/dri/card0
+      - /dev/dri/card1:/dev/dri/card0
       - /dev/dri/renderD129:/dev/dri/renderD129
     group_add:
       - video
@@ -93,8 +96,8 @@ services:
       context: .
       dockerfile: Dockerfile_camoufox
       args:
-        UV_VERSION: "0.13.9"
-    image: local/camoufox-playwright:uv-0.13.9
+        UV_VERSION: "0.13.10"
+    image: local/camoufox-playwright:uv-0.13.10
     container_name: omp-camoufox-playwright-mcp
     user: 1000:1000
     security_opt:
@@ -102,10 +105,10 @@ services:
     shm_size: 2g
     entrypoint: >
       /bin/bash -c "
-        # echo 'Installing Camoufox browser...' &&
-        # uvx --python 3.14 camoufox-playwright-mcp@0.1.6 install-browser &&
+        echo 'Installing Camoufox browser...' &&
+        uvx --python 3.14 --upgrade-package camoufox camoufox-playwright-mcp@0.1.6 install-browser &&
         echo 'Starting MCP server on 0.0.0.0:8000...' &&
-        uvx --python 3.14 camoufox-playwright-mcp@0.1.6 --headless --host 0.0.0.0 --port 8000 --config /config/config.json
+        uvx --python 3.14 camoufox-playwright-mcp@0.1.6 --host 0.0.0.0 --port 8000 --config /config/config.json
       "
     healthcheck:
       test: ["CMD", "bash", "-c", ": > /dev/tcp/127.0.0.1/8000"]
@@ -114,11 +117,11 @@ services:
       retries: 3
       start_period: 15m
     environment:
-      - CAMOUFOX_MCP_ALLOWED_HOSTS=camoufox-playwright
-      - CAMOUFOX_MCP_CAPS=config,network,storage,devtools,vision,testing
-      - CAMOUFOX_MCP_VIEWPORT_SIZE=1280x720
-      - CAMOUFOX_MCP_SANDBOX=true
-      - CAMOUFOX_MCP_OUTPUT_DIR=/workspace/playwright
+      CAMOUFOX_MCP_ALLOWED_HOSTS: camoufox-playwright
+      CAMOUFOX_MCP_CAPS: config,network,storage,devtools,vision,testing
+      CAMOUFOX_MCP_VIEWPORT_SIZE: 1280x720
+      CAMOUFOX_MCP_SANDBOX: true
+      CAMOUFOX_MCP_OUTPUT_DIR: /workspace/playwright
     networks:
       mcp: {}
     dns: 9.9.9.9
@@ -126,7 +129,7 @@ services:
       - ${storage}/camoufox-playwright/config:/config
       - ${storage}/camoufox-playwright/data:/home/camoufox
       - ${storage}/omp/workspace:/workspace
-    restart: unless-stopped
+    restart: on-failure:3
     pull_policy: weekly
   searxng:
     image: docker.io/searxng/searxng:latest
@@ -136,7 +139,7 @@ services:
       - no-new-privileges:true
     environment:
       - SEARXNG_CONTACT_URL=${SEARXNG_CONTACT_URL}
-    restart: unless-stopped
+    restart: on-failure:3
     pull_policy: daily
     ports:
       - 127.0.0.1:4000:8080
@@ -155,14 +158,14 @@ services:
     security_opt:
       - no-new-privileges:true
     command: valkey-server --save 30 1 --loglevel warning
-    restart: unless-stopped
+    restart: on-failure:3
     pull_policy: weekly
     networks:
       valkey: {}
     volumes:
       - valkey:/data
   firecrawl:
-    image: ghcr.io/firecrawl/firecrawl:2.11.831
+    image: ghcr.io/firecrawl/firecrawl:2.11.880
     container_name: omp-firecrawl
     user: 1000:1000
     security_opt:
@@ -172,7 +175,7 @@ services:
       - LOGGING_LEVEL=warn
       - REDIS_URL=redis://valkey:6379
       - REDIS_RATE_LIMIT_URL=redis://valkey:6379
-      - PLAYWRIGHT_MICROSERVICE_URL=http://playwright-service:3000/scrape
+      - PLAYWRIGHT_MICROSERVICE_URL=http://camoufox-firecrawl:3000/scrape
       - POSTGRES_USER=postgres
       - POSTGRES_PASSWORD=${POSTGRES_PASSWORD}
       - POSTGRES_DB=postgres            # must stay "postgres" (pg_cron)
@@ -187,7 +190,7 @@ services:
       - ENV=local
       - MAX_CPU=0.99
       - MAX_RAM=0.99
-      - NUQ_WORKER_COUNT=1
+      - NUQ_WORKER_COUNT=5
       - CRAWL_CONCURRENT_REQUESTS=5
     ulimits:
       nofile:
@@ -198,7 +201,7 @@ services:
     depends_on:
       valkey:
         condition: service_started
-      playwright-service:
+      camoufox-firecrawl:
         condition: service_started
       rabbitmq:
         condition: service_healthy
@@ -207,29 +210,27 @@ services:
       firecrawl: {}
       firecrawl-services: {}
       valkey: {}
-    restart: unless-stopped
+    restart: on-failure:3
     pull_policy: weekly
-  playwright-service:
-    image: ghcr.io/firecrawl/playwright-service:sha-8b950c45c8ca
-    container_name: omp-firecrawl-playwright-service
+  camoufox-firecrawl:
+    attach: true
+    build: ./camoufox-firecrawl
+    image: local/camoufox-firecrawl:261130
+    container_name: omp-camoufox-firecrawl
     user: 1000:1000
     security_opt:
       - no-new-privileges:true
-    shm_size: 2g
-    environment:
-      - PORT=3000
-      - MAX_CONCURRENT_PAGES=50
     cap_drop:
       - ALL
-    cpus: 8
-    mem_limit: 8G
-    tmpfs:
-      - /tmp/.cache:noexec,nosuid,size=1g
+    shm_size: 2g
+    environment:
+      CAMOUFOX_HEADLESS: "virtual"
+      MAX_CONCURRENT_PAGES: "5"
     dns: 9.9.9.9
     networks:
+      camoufox-firecrawl: {}
       firecrawl-services: {}
-    restart: unless-stopped
-    pull_policy: weekly
+    restart: on-failure:3
   nuq-postgres:
     attach: false
     image: ghcr.io/firecrawl/nuq-postgres:sha-a7a63b4bfabf
@@ -245,7 +246,7 @@ services:
     dns: 9.9.9.9
     networks:
       firecrawl-services: {}
-    restart: unless-stopped
+    restart: on-failure:3
     pull_policy: weekly
   rabbitmq:
     attach: false
@@ -264,11 +265,11 @@ services:
     dns: 9.9.9.9
     networks:
       firecrawl-services: {}
-    restart: unless-stopped
+    restart: on-failure:3
     pull_policy: weekly
   github-mcp:
     attach: false
-    image: ghcr.io/github/github-mcp-server:2.2.0
+    image: ghcr.io/github/github-mcp-server:2.3.0
     container_name: omp-github-mcp
     user: 65534:65534
     security_opt:
@@ -279,16 +280,16 @@ services:
       GITHUB_READ_ONLY: "true"
     networks:
       mcp: {}
-    restart: unless-stopped
+    restart: on-failure:3
     pull_policy: weekly
   context7-mcp:
     attach: false
-    image: ghcr.io/supercorp-ai/supergateway:4.2.4
+    image: ghcr.io/supercorp-ai/supergateway:4.3.0
     container_name: omp-context7-mcp
     user: 1000:1000
     security_opt:
       - no-new-privileges:true
-    restart: unless-stopped
+    restart: on-failure:3
     networks:
       mcp: {}
     command:
@@ -345,6 +346,10 @@ networks:
     ipam:
       config:
         - subnet: 172.30.5.0/24
+  camoufox-firecrawl:
+    ipam:
+      config:
+        - subnet: 172.30.6.0/24
   valkey:
     internal: true
 volumes:

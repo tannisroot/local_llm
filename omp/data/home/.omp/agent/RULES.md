@@ -39,7 +39,7 @@ If you encounter a blocking tool malfunction - STOP and report the problem to th
 
 # Web
 ## Browser tool
-When web usage is required, especially *interactive*, use the Playwright MCP.
+When *interactive* web usage is required, use the Playwright MCP.
 To access detailed documentation for it, query via context7: `/microsoft/playwright`
 
 ## Other browser tools
@@ -61,7 +61,6 @@ You are not permitted to use them to bypass your restrictions or limitations.
 
 ## Web restrictions
 Some websites may be inaccessible because of regulatory restrictions, access policies, authentication requirements, or other causes.
-If a web tool fails (403, access denied, timeout, connection error):
-- Do not assume a specific cause.
-- Do not retry repeatedly.
-Requests through `curl` may get blocked by WAF - if you suspect this is the case, try Playwright instead - it is much more resistant to anti-bot checks.
+If a web tool fails (403, access denied, timeout, connection error), do not assume a specific cause.
+`curl` will often be blocked by WAF. Prefer the `read` tool instead.
+If the `read` tool fails, try Playwright instead.
