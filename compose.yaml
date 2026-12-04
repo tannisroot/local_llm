@@ -71,7 +71,7 @@ services:
       STRATA_HC_Q8: 1 # Avoid BF16 conversion and rounding issues that this brings, see the bottom of the https://github.com/Niko1221/Strata/blob/main/docs/QUANTS.md page
 #      STRATA_KV_ROT: 1 # Enable KV cache rotation when using quantized KV
       STRATA_KVA: 0 # Disable Key/Value Approximation, should be off by default anyway but just in case
-      STRATA_SET: "vram-reserve-mib=0 ple-io=direct" # kv-offload=off pcie-frac=0.30
+      STRATA_SET: "vram-reserve-mib=32 ple-io=direct" # kv-offload=off pcie-frac=0.30
       STRATA_RAM_KEEP_GIB: 0 # Do not reserve spare memory
 #      GPU_PINNED_MIN_XFER_SIZE: 1048576 # Workaround for ROCM VRAM eviction issue, see https://github.com/Niko1221/Strata/pull/3913
 #      HSA_USERPTR_FOR_PAGED_MEM: 0 # See above
@@ -81,8 +81,7 @@ services:
       - ${storage}/models:/models:ro
     devices:
       - /dev/kfd:/dev/kfd
-      - /dev/dri/card1:/dev/dri/card0
-      - /dev/dri/renderD129:/dev/dri/renderD129
+      - /dev/dri:/dev/dri
     group_add:
       - video
       - 989              # the host's render group id: getent group render | cut -d: -f3 (needed if you add `user:`; root does not need it)
