@@ -3,7 +3,7 @@ models
 omp-agent
 omp/workspace
 workspace
-strata
+strata*
 workspace_archive
 .env
 omp/data/cache

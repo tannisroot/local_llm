@@ -8,7 +8,7 @@ You are unable to install system wide packages and you must never try to circumv
 Work in and save files only to your current working directory, unless stated otherwise.
 Assume by default that directories other than `/workspace` and its children are ephemeral (contents will get lost).
 Prefer storing temporary files in your working directory in a folder named `temp` (create if doesn't exist).
-NEVER touch or read anything under `/home/omp`.
+NEVER read anything under `/home/omp`.
 
 ## Documentation
 Prefer consulting with the `context7` MCP for up-to-date, accurate documentation for each tool or dependency you plan to use.
@@ -31,7 +31,6 @@ Terminate background processes (e.g. a Python HTTP server) once they are no long
 
 ## Privacy and security
 NEVER upload any kind of files to third party file or text sharing services to bypass or work around limitations of your environment.
-If unable to exchange files locally, STOP and explain the problem to the user.
 NEVER use third-party proxy or VPN services unless instructed to - they are often run by malicious actors and put security and privacy at risk.
 
 ## Misc
