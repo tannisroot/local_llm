@@ -4,8 +4,9 @@ ARG UV_VERSION=0.13.7
 # Use the official uv image based on Debian Trixie Slim
 FROM ghcr.io/astral-sh/uv:${UV_VERSION}-trixie-slim
 
-# Install ONLY the system libraries required by Camoufox
-RUN apt-get update && apt-get install -y --no-install-recommends \
+# Install dependencies for Camoufox (Firefox-based)
+RUN apt-get update && apt-get install -y \
+    # Firefox dependencies
     libgtk-3-0 \
     libdbus-glib-1-2 \
     libxt6 \
@@ -17,9 +18,27 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     libxfixes3 \
     libxi6 \
     libxrandr2 \
+    libxrender1 \
     libxss1 \
     libxtst6 \
+    # Mesa OpenGL/EGL for WebGL support (software rendering via llvmpipe)
+    # Without these, Firefox cannot create WebGL contexts -- a major bot detection signal
+    # libegl1 -- named libegl1-mesa on bookworm, dropped in trixie
+    libegl1 \
+    libgl1-mesa-dri \
+    libgbm1 \
+    # Xvfb virtual display -- runs Camoufox as if on a real desktop (better anti-detection)
     xvfb \
+    # Fonts
+    fonts-liberation \
+    fonts-noto-color-emoji \
+    fontconfig \
+    # Utils
+    ca-certificates \
+    curl \
+    unzip \
+    # yt-dlp runtime dependency
+    python3-minimal \
     && rm -rf /var/lib/apt/lists/*
 
 # Create the camoufox user with UID/GID 1000 and prepare the install dir

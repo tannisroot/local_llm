@@ -94,11 +94,11 @@ services:
     # security_opt: [seccomp:unconfined]     # only if the log says a ROCm call was blocked (rare)
   camoufox-playwright:
     build:
-      context: .
+      context: ./camoufox-playwright
       dockerfile: Dockerfile_camoufox
       args:
-        UV_VERSION: "0.13.10"
-    image: local/camoufox-playwright:uv-0.13.10
+        UV_VERSION: "0.13.13"
+    image: local/camoufox-playwright:uv-0.13.13
     container_name: omp-camoufox-playwright-mcp
     user: 1000:1000
     security_opt:
@@ -127,7 +127,7 @@ services:
       mcp: {}
     dns: 9.9.9.9
     volumes:
-      - ${storage}/camoufox-playwright/config:/config
+      - ${storage}/camoufox-playwright/config.json:/config/config.json
       - ${storage}/camoufox-playwright/data:/home/camoufox
       - ${storage}/omp/workspace:/workspace
     restart: on-failure:3
@@ -216,7 +216,7 @@ services:
   camoufox-firecrawl:
     attach: true
     build: ./camoufox-firecrawl
-    image: local/camoufox-firecrawl:261130
+    image: local/camoufox-firecrawl:261205
     container_name: omp-camoufox-firecrawl
     user: 1000:1000
     security_opt:
