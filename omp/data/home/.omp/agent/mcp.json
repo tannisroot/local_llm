@@ -1,9 +1,15 @@
 {
   "$schema": "https://raw.githubusercontent.com/can1357/oh-my-pi/main/packages/coding-agent/src/config/mcp-schema.json",
   "mcpServers": {
-    "playwright": {
+    "camoufox-playwright": {
       "type": "http",
-      "url": "http://camoufox-playwright:8000/mcp",
+      "url": "http://camoufox-playwright-mcp:8000/mcp",
+      "timeout": 120000,
+      "enabled": true
+    },
+    "chromium-playwright": {
+      "type": "http",
+      "url": "http://chromium-playwright-mcp:8000/mcp",
       "timeout": 120000,
       "enabled": true
     },

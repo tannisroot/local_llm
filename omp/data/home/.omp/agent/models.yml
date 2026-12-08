@@ -19,7 +19,7 @@ providers:
           efforts: [low, medium, xhigh]
           defaultLevel: xhigh
         cost: {input: 0, output: 0, cacheRead: 0, cacheWrite: 0}
-      - id: qwen4-35b-a3b-ud-q4_k_xl
+      - id: qwen4-35b-a3b-ud-q8_k_xl
         name: Qwen4-35B-A3B (Strata, local)
         reasoning: true
         input: [text, image]

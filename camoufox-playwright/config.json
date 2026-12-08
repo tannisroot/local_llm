@@ -4,7 +4,7 @@
     "camoufoxOptions": {
       "geoip": true,
       "humanize": true,
-      "os": "windows",
+      "os": "macos",
       "headless": "virtual"
     }
   }

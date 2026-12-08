@@ -34,7 +34,9 @@ services:
     depends_on:
       strata:
         condition: service_healthy
-      camoufox-playwright:
+      camoufox-playwright-mcp:
+        condition: service_healthy
+      chromium-playwright-mcp:
         condition: service_healthy
       searxng:
         condition: service_started
@@ -55,9 +57,9 @@ services:
     networks:
       strata: {}
     environment:
-      FAMILY: unsloth # qwen4-35b-a3b 
-      MODEL: UD-Q4_K_XL
-      MODEL_PATH: /models/Qwen3.8-Flash-Next-GGUF-UD-Q4_K_XL #  Qwen4-35B-A3B-GGUF-UD-Q4_K_XL # GGUF files you already have, as seen inside the container (mount them below)
+      FAMILY: unsloth # qwen4-35b-a3b
+      MODEL: UD-Q4_K_XL # UD-Q8_K_XL
+      MODEL_PATH: /models/Qwen3.8-Flash-Next-GGUF-UD-Q4_K_XL # Qwen4-35B-A3B-GGUF-UD-Q8_K_XL # GGUF files you already have, as seen inside the container (mount them below)
       CONTEXT: 256K
       PARALLEL: 1
       VISION: cpu
@@ -79,7 +81,7 @@ services:
     volumes:
       - ${storage}/strata_0.2.22_qfn:/data
       - ${storage}/strata_0.2.22_qfn/marks:/opt/strata/terminal/marks
-      - ${storage}/models:/models
+      - ${storage}/models:/models:ro
     devices:
       - /dev/kfd:/dev/kfd
       - /dev/dri/card1:/dev/dri/card1
@@ -92,24 +94,24 @@ services:
     shm_size: 2gb
     stop_grace_period: 2m
     # security_opt: [seccomp:unconfined]     # only if the log says a ROCm call was blocked (rare)
-  camoufox-playwright:
+  camoufox-playwright-mcp:
     build:
       context: ./camoufox-playwright
-      dockerfile: Dockerfile_camoufox
       args:
         UV_VERSION: "0.13.13"
-    image: local/camoufox-playwright:uv-0.13.13
+        CAMOUFOX_VERSION: "0.5.9"
+        CAMOUFOX_MCP_VERSION: "0.1.6"
+    image: localhost/camoufox-playwright:261207
     container_name: omp-camoufox-playwright-mcp
     user: 1000:1000
     security_opt:
       - no-new-privileges:true
+    working_dir: /workspace/camoufox
     shm_size: 2g
     entrypoint: >
       /bin/bash -c "
-        echo 'Installing Camoufox browser...' &&
-        uvx --python 3.14 --upgrade-package camoufox camoufox-playwright-mcp@0.1.6 install-browser &&
         echo 'Starting MCP server on 0.0.0.0:8000...' &&
-        uvx --python 3.14 camoufox-playwright-mcp@0.1.6 --host 0.0.0.0 --port 8000 --config /config/config.json
+        exec camoufox-playwright-mcp --host 0.0.0.0 --port 8000 --config /config/config.json
       "
     healthcheck:
       test: ["CMD", "bash", "-c", ": > /dev/tcp/127.0.0.1/8000"]
@@ -118,20 +120,53 @@ services:
       retries: 3
       start_period: 15m
     environment:
-      CAMOUFOX_MCP_ALLOWED_HOSTS: camoufox-playwright
+      TZ: ${timezone}
+      CAMOUFOX_MCP_ALLOWED_HOSTS: camoufox-playwright-mcp
       CAMOUFOX_MCP_CAPS: config,network,storage,devtools,vision,testing
+      CAMOUFOX_MCP_ALLOW_UNRESTRICTED_FILE_ACCESS: true
       CAMOUFOX_MCP_VIEWPORT_SIZE: 1280x720
       CAMOUFOX_MCP_SANDBOX: true
-      CAMOUFOX_MCP_OUTPUT_DIR: /workspace/playwright
+      CAMOUFOX_MCP_OUTPUT_DIR: /workspace/camoufox
     networks:
       mcp: {}
     dns: 9.9.9.9
     volumes:
       - ${storage}/camoufox-playwright/config.json:/config/config.json
-      - ${storage}/camoufox-playwright/data:/home/camoufox
       - ${storage}/omp/workspace:/workspace
     restart: on-failure:3
+    pull_policy: never
+  chromium-playwright-mcp:
+    image: mcr.microsoft.com/playwright/mcp:v0.0.86
+    container_name: omp-chromium-playwright-mcp
+    user: 1000:1000
+    security_opt:
+      - no-new-privileges:true
+    working_dir: /workspace/chromium
+    init: true
+    shm_size: 2gb
+    environment:
+      TZ: ${timezone}
+      PLAYWRIGHT_MCP_HOST: 0.0.0.0
+      PLAYWRIGHT_MCP_PORT: 8000
+      PLAYWRIGHT_MCP_ALLOWED_HOSTS: chromium-playwright-mcp:8000
+      PLAYWRIGHT_MCP_CAPS: config,network,storage,devtools,vision,testing
+      PLAYWRIGHT_MCP_OUTPUT_DIR: /workspace/chromium
+      PLAYWRIGHT_MCP_VIEWPORT_SIZE: 1280x720
+      PLAYWRIGHT_MCP_SANDBOX: true
+      PLAYWRIGHT_MCP_ALLOW_UNRESTRICTED_FILE_ACCESS: true
+    volumes:
+      - ${storage}/omp/workspace:/workspace
+    dns: 9.9.9.9
+    networks:
+      mcp: {}
+    restart: on-failure:3
     pull_policy: weekly
+    healthcheck:
+      test: ["CMD", "bash", "-c", ": > /dev/tcp/127.0.0.1/8000"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 15m
   searxng:
     image: docker.io/searxng/searxng:latest
     container_name: omp-searxng
@@ -216,7 +251,7 @@ services:
   camoufox-firecrawl:
     attach: true
     build: ./camoufox-firecrawl
-    image: local/camoufox-firecrawl:261205
+    image: localhost/camoufox-firecrawl:261205
     container_name: omp-camoufox-firecrawl
     user: 1000:1000
     security_opt:
@@ -232,6 +267,7 @@ services:
       camoufox-firecrawl: {}
       firecrawl-services: {}
     restart: on-failure:3
+    pull_policy: never
   nuq-postgres:
     attach: false
     image: ghcr.io/firecrawl/nuq-postgres:sha-a7a63b4bfabf

@@ -2,7 +2,7 @@ dev:
   autoqaConsent: denied
   autoqa: false
 modelRoles:
-  default: strata/qwen3.8-flash-next-unsloth-ud-q4_k_xl # strata/qwen4-35b-a3b-ud-q4_k_xl
+  default: strata/qwen3.8-flash-next-unsloth-ud-q4_k_xl # strata/qwen4-35b-a3b-ud-q8_k_xl
   web: web/searxng
 defaultThinkingLevel: xhigh
 symbolPreset: unicode

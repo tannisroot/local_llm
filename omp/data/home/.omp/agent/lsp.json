@@ -58,6 +58,27 @@
           }
         }
       }
+    },
+    "superhtml": {
+      "command": "superhtml",
+      "args": ["lsp"],
+      "fileTypes": [".html", ".htm"],
+      "rootMarkers": [
+        ".",
+        ".git"
+      ]
+    },
+    "vscode-html-language-server": {
+      "disabled": true
+    },
+    "glsl": {
+      "command": "glsl_analyzer",
+      "args": [],
+      "fileTypes": [".glsl", ".vert", ".frag", ".comp", ".geom", ".tesc", ".tese"],
+      "rootMarkers": [
+        ".",
+        ".git"
+      ]
     }
   }
 }
